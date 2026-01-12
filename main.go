@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf16"
 )
 
 const defaultAPIURL = "https://api.telegram.org"
@@ -171,10 +170,7 @@ func substringByUTF16(input string, offset int, length int) (string, bool) {
 			startRune = i
 		}
 
-		units := utf16.RuneLen(r)
-		if units < 0 {
-			units = 1
-		}
+		units := utf16UnitLen(r)
 		unitCount += units
 
 		if endRune == -1 && unitCount >= end {
@@ -202,6 +198,13 @@ func substringByUTF16(input string, offset int, length int) (string, bool) {
 	}
 
 	return string(runes[startRune:endRune]), true
+}
+
+func utf16UnitLen(r rune) int {
+	if r <= 0xFFFF {
+		return 1
+	}
+	return 2
 }
 
 func buildReply(tags []string) (string, string) {
