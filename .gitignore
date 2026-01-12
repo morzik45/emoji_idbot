@@ -1,0 +1,29 @@
+# Go build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go workspaces
+/go.work
+/go.work.sum
+
+# Go modules
+/vendor/
+
+# Binaries
+/bin/
+go_build_emoji_idbot
+
+# Local env
+.env
+
+# IDE
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
