@@ -53,6 +53,11 @@ type MessageEntity struct {
 	Length        int    `json:"length"`
 }
 
+type CustomEmojiEntry struct {
+	Tag string
+	ID  string
+}
+
 type getUpdatesResponse struct {
 	OK          bool     `json:"ok"`
 	Result      []Update `json:"result"`
@@ -112,8 +117,8 @@ func main() {
 				continue
 			}
 
-			tags := collectCustomEmojiTags(update.Message)
-			reply, parseMode := buildReply(tags)
+			entries := collectCustomEmojiTags(update.Message)
+			reply, parseMode := buildReply(entries)
 
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			err := bot.sendMessage(ctx, update.Message.Chat.ID, update.Message.MessageID, reply, parseMode)
@@ -125,17 +130,17 @@ func main() {
 	}
 }
 
-func collectCustomEmojiTags(message *Message) []string {
-	var tags []string
+func collectCustomEmojiTags(message *Message) []CustomEmojiEntry {
+	var entries []CustomEmojiEntry
 
-	tags = append(tags, collectCustomEmojiTagsFromEntities(message.Text, message.Entities)...)
-	tags = append(tags, collectCustomEmojiTagsFromEntities(message.Caption, message.CaptionEntities)...)
+	entries = append(entries, collectCustomEmojiTagsFromEntities(message.Text, message.Entities)...)
+	entries = append(entries, collectCustomEmojiTagsFromEntities(message.Caption, message.CaptionEntities)...)
 
-	return tags
+	return entries
 }
 
-func collectCustomEmojiTagsFromEntities(text string, entities []MessageEntity) []string {
-	var tags []string
+func collectCustomEmojiTagsFromEntities(text string, entities []MessageEntity) []CustomEmojiEntry {
+	var entries []CustomEmojiEntry
 
 	for _, entity := range entities {
 		if entity.Type != "custom_emoji" || entity.CustomEmojiID == "" {
@@ -147,10 +152,13 @@ func collectCustomEmojiTagsFromEntities(text string, entities []MessageEntity) [
 			emoji = "?"
 		}
 
-		tags = append(tags, fmt.Sprintf(`<tg-emoji emoji-id="%s">%s</tg-emoji>`, entity.CustomEmojiID, emoji))
+		entries = append(entries, CustomEmojiEntry{
+			Tag: fmt.Sprintf(`<tg-emoji emoji-id="%s">%s</tg-emoji>`, entity.CustomEmojiID, emoji),
+			ID:  entity.CustomEmojiID,
+		})
 	}
 
-	return tags
+	return entries
 }
 
 func substringByUTF16(input string, offset int, length int) (string, bool) {
@@ -207,21 +215,29 @@ func utf16UnitLen(r rune) int {
 	return 2
 }
 
-func buildReply(tags []string) (string, string) {
-	if len(tags) == 0 {
+func buildReply(entries []CustomEmojiEntry) (string, string) {
+	if len(entries) == 0 {
 		return "custom_emoji_id not found", ""
 	}
 
-	return formatCodeBlocks(tags), "HTML"
+	return formatCodeBlocks(entries), "HTML"
 }
 
-func formatCodeBlocks(tags []string) string {
-	blocks := make([]string, 0, len(tags))
-	for _, tag := range tags {
-		escaped := escapeHTML(tag)
-		blocks = append(blocks, fmt.Sprintf("<pre><code class=\"html\">%s</code></pre>", escaped))
+func formatCodeBlocks(entries []CustomEmojiEntry) string {
+	blocks := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		escapedTag := escapeHTML(entry.Tag)
+		escapedID := escapeHTML(entry.ID)
+		blocks = append(
+			blocks,
+			fmt.Sprintf(
+				"<pre><code class=\"html\">%s</code></pre>\n\n\n<pre><code>%s</code></pre>",
+				escapedTag,
+				escapedID,
+			),
+		)
 	}
-	return strings.Join(blocks, "\n\n")
+	return strings.Join(blocks, "\n\n\n\n")
 }
 
 func escapeHTML(input string) string {

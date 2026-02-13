@@ -26,5 +26,5 @@ docker run --rm -e TELEGRAM_BOT_TOKEN=your_bot_token emoji-idbot
 ## Notes
 
 - The bot uses long polling (`getUpdates`).
-- It replies with one or more `<tg-emoji emoji-id="...">...</tg-emoji>` tags, each wrapped in its own code block for one-tap copy, including custom emoji from captions.
+- It replies with one or more `<tg-emoji emoji-id="...">...</tg-emoji>` tags wrapped in code blocks, and after a few blank lines adds a separate code block with the raw `emoji-id` for one-tap copy, including custom emoji from captions.
 - If none are found, it replies with `custom_emoji_id not found`.
